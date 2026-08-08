@@ -1,6 +1,54 @@
 # Changelog
 
 ## Unreleased
+- **fix** (from upstream v3.4.2, #217): with "Use code for arming" enabled,
+  Home Assistant now asks for the code when arming (home, away and vacation),
+  and a wrong or missing code — arming or disarming — raises a translated
+  "The entered code is not valid" error instead of silently doing nothing.
+  Upstream's translation fixes are included; options keep being applied by
+  the fork's existing update listener.
+- **fix**: an open `Non-Alarm` zone blocked arming from Home Assistant. Such a
+  zone takes no part in arming on the panel, but the readiness check counted
+  it as a fault that could not be auto-bypassed (only `Instant` zones can), so
+  `ready_to_arm_*` went off and every HA arm was refused with
+  `hikvision_axpro_arming_blocked`. Non-Alarm zones are now skipped: they never
+  block and never get bypassed.
+- **fix**: restoring a bypassed zone works on firmware that only answers
+  `PUT /ISAPI/SecurityCP/control/bypassRecover/<id>` (DS-PWA64-L-WE V1.3.1,
+  build 251113), which rejects the classic `Recoverbypass` path with
+  404 notSupport while still advertising `isSptBypassRecover`. Both paths are
+  tried and the one the panel accepts is remembered; a later 404 from it is
+  reported as a refusal, not as missing firmware support.
+- **fix**: the same firmware refuses any bypass restore on an armed area with
+  400 `subStatusCode: armedStatus` (verified on the panel). That refusal is now
+  recognised: the zone is left bypassed until disarm after a single attempt,
+  logged at info, instead of retrying on every poll for the whole armed period
+  (6474 warnings in one night). The disarm cleanup restores it.
+- **fix**: any other refused re-enable backs off (1 minute, doubling up to 15)
+  instead of retrying on every poll, and warns only on the first failure.
+- **feat**: managed zone bypass workflow. Which zones may be auto-bypassed is
+  now chosen on the integration itself (**Configure**): one zone picker per
+  arming mode, shown for the modes that have auto-bypass enabled. Each zone
+  exposes a read-only `binary_sensor` per mode reporting whether it is set as
+  bypassable, replacing the former per-zone switch.
+- **feat**: the arming flow re-reads zone states from the panel, bypasses the
+  selected faulted zones, aborts with the offending zone list otherwise, and
+  rolls back on a partial failure. Bypasses applied by the integration are
+  tracked across restarts, removed once a zone recovers while armed, cleaned
+  up on disarm, and reconciled when removed on the panel side.
+- **fix**: the zone picker only offers zones that can really be bypassed — a zone
+  whose type is not eligible, or whose panel-side "forbid bypass on arming" is on,
+  is left out instead of being offered and then silently ignored.
+- **feat**: the first options page now reads "Next" instead of "Submit" when a
+  zone-picker page follows, and says so in its description.
+- **feat**: `unbypass_zone` and `clear_all_bypasses` services, per-mode
+  `ready_to_arm` sensors, vacation arming, and `bypass_applied` /
+  `bypass_removed` / `arming_blocked` events.
+- **feat**: `arm_away_with_bypass` / `arm_home_with_bypass` now really force
+  the bypass flow for that call, instead of silently doing a plain arm.
+- **chore**: the bypass store keeps only what it must — the bypasses this
+  integration applied. An unreadable or unexpected store file is discarded
+  instead of failing the setup, since the reconciliation rebuilds it.
 - **chore**: rework ID generation. Entity IDs are now
   `<device>_z<zone>_<name>_<compact mac>`
   (`binary_sensor.ingresso_z1_tamper_a4d5c26bb859`), derived from the entity's own

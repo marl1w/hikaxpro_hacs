@@ -48,6 +48,7 @@ class _CoordinatorEntity:
 class _AlarmControlPanelEntityFeature(enum.IntFlag):
     ARM_HOME = 1
     ARM_AWAY = 2
+    ARM_VACATION = 32
 
 
 class _AlarmControlPanelState(enum.StrEnum):
@@ -145,6 +146,7 @@ PANEL_KINDS = ("panel", "sub_panel")
 ARM_ACTIONS = (
     ("async_alarm_arm_home", "async_arm_home"),
     ("async_alarm_arm_away", "async_arm_away"),
+    ("async_alarm_arm_vacation", "async_arm_vacation"),
 )
 ALL_ACTIONS = (("async_alarm_disarm", "async_disarm"), *ARM_ACTIONS)
 
@@ -160,6 +162,7 @@ def _coordinator(use_code: bool, use_code_arming: bool) -> MagicMock:
     coordinator.async_disarm = AsyncMock()
     coordinator.async_arm_home = AsyncMock()
     coordinator.async_arm_away = AsyncMock()
+    coordinator.async_arm_vacation = AsyncMock()
     return coordinator
 
 
