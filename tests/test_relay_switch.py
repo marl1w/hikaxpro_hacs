@@ -129,6 +129,7 @@ def _coordinator(status: dict[int, Any]) -> MagicMock:
     coordinator = MagicMock()
     coordinator.device_name = "axpro"
     coordinator.mac = "001122334455"
+    coordinator.mac_id = "001122334455"
     coordinator.relays_status = status
     return coordinator
 
