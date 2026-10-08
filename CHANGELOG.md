@@ -7,6 +7,15 @@
   "The entered code is not valid" error instead of silently doing nothing.
   Upstream's translation fixes are included; options keep being applied by
   the fork's existing update listener.
+- **feat**: relays follow the panel's output configuration. A relay whose
+  scenarios include `manual` stays a switch; any other relay (e.g. a siren
+  driven by alarm / disarm / clear alarm) is exposed as a read-only
+  `binary_sensor` and can no longer be switched from Home Assistant, and the
+  switch an older release created for it is removed. Firmware that does not
+  report `scenarioType` keeps the switch. Changing the scenarios on the panel
+  takes effect on the next reload of the integration.
+- **fix**: the binary sensor and sensor platforms failed to set up when an
+  entity had no name of its own (a debug log joined entity names).
 - **fix**: an open `Non-Alarm` zone blocked arming from Home Assistant. Such a
   zone takes no part in arming on the panel, but the readiness check counted
   it as a fault that could not be auto-bypassed (only `Instant` zones can), so
