@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **fix** (from upstream v3.4.2, #217): with "Use code for arming" enabled,
+  Home Assistant now asks for the code when arming (home, away and vacation),
+  and a wrong or missing code — arming or disarming — raises a translated
+  "The entered code is not valid" error instead of silently doing nothing.
+  Upstream's translation fixes are included; options keep being applied by
+  the fork's existing update listener.
 - **feat**: relays follow the panel's output configuration. A relay whose
   scenarios include `manual` stays a switch; any other relay (e.g. a siren
   driven by alarm / disarm / clear alarm) is exposed as a read-only
