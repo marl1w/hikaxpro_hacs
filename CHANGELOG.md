@@ -87,6 +87,7 @@
   the `deviceName` and the colon-MAC form, are re-keyed on the same registry rows,
   so custom names, hand-picked entity IDs, history and automations all survive.
   Entity IDs are only rewritten when they are no longer valid object IDs.
+
 ## v3.4.2
 - **fix**: ask for the code when arming if "Use code for arming" is enabled (`code_arm_required` was hard-coded to `False`) (#217)
 - **fix**: a wrong code now raises a translated `ServiceValidationError` instead of silently doing nothing

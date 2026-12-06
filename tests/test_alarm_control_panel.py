@@ -48,6 +48,7 @@ class _CoordinatorEntity:
 class _AlarmControlPanelEntityFeature(enum.IntFlag):
     ARM_HOME = 1
     ARM_AWAY = 2
+    ARM_VACATION = 32
 
 
 class _AlarmControlPanelState(enum.StrEnum):
@@ -75,11 +76,15 @@ def _ha_stubs() -> dict[str, types.ModuleType]:
     device_registry = _module(
         "homeassistant.helpers.device_registry", async_get=MagicMock()
     )
+    entity_platform = _module(
+        "homeassistant.helpers.entity_platform", AddEntitiesCallback=object
+    )
     return {
         "homeassistant": _module("homeassistant"),
         "homeassistant.components": _module("homeassistant.components"),
         "homeassistant.components.alarm_control_panel": _module(
             "homeassistant.components.alarm_control_panel",
+            DOMAIN="alarm_control_panel",
             AlarmControlPanelEntity=type("AlarmControlPanelEntity", (), {}),
             AlarmControlPanelEntityFeature=_AlarmControlPanelEntityFeature,
             AlarmControlPanelState=_AlarmControlPanelState,
@@ -95,15 +100,15 @@ def _ha_stubs() -> dict[str, types.ModuleType]:
             "homeassistant.exceptions", ServiceValidationError=ServiceValidationError
         ),
         "homeassistant.helpers": _module(
-            "homeassistant.helpers", device_registry=device_registry
+            "homeassistant.helpers",
+            device_registry=device_registry,
+            entity_platform=entity_platform,
         ),
         "homeassistant.helpers.device_registry": device_registry,
         "homeassistant.helpers.entity": _module(
             "homeassistant.helpers.entity", DeviceInfo=dict
         ),
-        "homeassistant.helpers.entity_platform": _module(
-            "homeassistant.helpers.entity_platform", AddEntitiesCallback=object
-        ),
+        "homeassistant.helpers.entity_platform": entity_platform,
         "homeassistant.helpers.update_coordinator": _module(
             "homeassistant.helpers.update_coordinator",
             CoordinatorEntity=_CoordinatorEntity,
@@ -141,6 +146,7 @@ PANEL_KINDS = ("panel", "sub_panel")
 ARM_ACTIONS = (
     ("async_alarm_arm_home", "async_arm_home"),
     ("async_alarm_arm_away", "async_arm_away"),
+    ("async_alarm_arm_vacation", "async_arm_vacation"),
 )
 ALL_ACTIONS = (("async_alarm_disarm", "async_disarm"), *ARM_ACTIONS)
 
@@ -151,9 +157,12 @@ def _coordinator(use_code: bool, use_code_arming: bool) -> MagicMock:
     coordinator.use_code = use_code
     coordinator.use_code_arming = use_code_arming
     coordinator.code = CODE
+    coordinator.mac_id = "a1b2c3d4e5f6"
+    coordinator.device_name = "Test panel"
     coordinator.async_disarm = AsyncMock()
     coordinator.async_arm_home = AsyncMock()
     coordinator.async_arm_away = AsyncMock()
+    coordinator.async_arm_vacation = AsyncMock()
     return coordinator
 
 
@@ -168,7 +177,13 @@ def _make_panel(kind: str, coordinator: MagicMock) -> tuple[Any, tuple[int, ...]
 
 
 def _run(panel: Any, action: str, code: str | None) -> None:
-    asyncio.run(getattr(panel, action)(code))
+    # A private loop: asyncio.run() would clear the thread's current loop and
+    # break the pytest-homeassistant fixtures of the test modules that follow.
+    loop = asyncio.new_event_loop()
+    try:
+        loop.run_until_complete(getattr(panel, action)(code))
+    finally:
+        loop.close()
 
 
 @pytest.mark.parametrize("kind", PANEL_KINDS)
